@@ -22,7 +22,7 @@ def test_health_and_unconfigured_model(client):
     assert '配置' in response.json()['detail']
 
 
-@pytest.mark.parametrize('language', ['python', 'java', 'javascript', 'cpp'])
+@pytest.mark.parametrize('language', ['python', 'java', 'javascript', 'cpp', 'go', 'rust', 'typescript', 'c', 'csharp', 'my-dsl'])
 @pytest.mark.parametrize('task', ['generate','complete','explain','review','tests','docs','fix','naming','suggest'])
 def test_tasks_and_history(client, language, task):
     fake_model(client.app.state.service)
@@ -38,7 +38,7 @@ def test_tasks_and_history(client, language, task):
 
 @pytest.mark.parametrize('payload', [
     {'task':'generate'}, {'task':'unknown','requirement':'x'},
-    {'task':'generate','language':'ruby','requirement':'x'},
+    {'task':'generate','language':'../ruby','requirement':'x'},
     {'task':'generate','requirement':'x','code':'x'*60001},
 ])
 def test_invalid_tasks(client,payload):

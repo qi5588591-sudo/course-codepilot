@@ -1,14 +1,14 @@
 {
   "name": "course-codepilot",
   "displayName": "CodePilot 智能编程助手",
-  "description": "课程设计 32：上下文代码生成、审查、测试、文档与验证修复",
-  "version": "0.1.0",
+  "description": "课程设计 32：项目上下文、任务规划、多文件差异预览与 Python 验证修复",
+  "version": "1.0.1",
   "publisher": "course-project",
   "license": "MIT",
   "engines": { "vscode": "^1.90.0" },
   "categories": ["Programming Languages", "Other"],
   "main": "./out/extension.js",
-  "activationEvents": ["onView:codepilot.assistant", "onLanguage:python", "onLanguage:java", "onLanguage:javascript", "onLanguage:cpp"],
+  "activationEvents": ["onView:codepilot.assistant", "onStartupFinished"],
   "capabilities": { "untrustedWorkspaces": { "supported": false } },
   "scripts": {
     "compile": "tsc -p ./",
@@ -26,6 +26,11 @@
     "viewsContainers": { "activitybar": [{ "id": "codepilot", "title": "CodePilot", "icon": "media/icon.svg" }] },
     "views": { "codepilot": [{ "type": "webview", "id": "codepilot.assistant", "name": "智能编程助手" }] },
     "commands": [
+      { "command": "codepilot.setup", "title": "CodePilot: 准备本机后端与配置模型" },
+      { "command": "codepilot.buildImage", "title": "CodePilot: 准备 Python 测试镜像" },
+      { "command": "codepilot.startBackend", "title": "CodePilot: 启动本机后端" },
+      { "command": "codepilot.configureBackend", "title": "CodePilot: 选择后端目录并启用按需启动" },
+      { "command": "codepilot.plan", "title": "CodePilot: 展开任务计划" },
       { "command": "codepilot.open", "title": "CodePilot: 打开助手" },
       { "command": "codepilot.generate", "title": "CodePilot: 生成代码" },
       { "command": "codepilot.explain", "title": "CodePilot: 解释代码" },
@@ -38,14 +43,26 @@
       { "command": "codepilot.complete", "title": "CodePilot: 请求代码补全" },
       { "command": "codepilot.setToken", "title": "CodePilot: 设置后端令牌" }
     ],
-    "menus": { "editor/context": [
-      { "command": "codepilot.review", "group": "codepilot@1", "when": "editorHasSelection" },
-      { "command": "codepilot.tests", "group": "codepilot@2", "when": "editorHasSelection" },
-      { "command": "codepilot.explain", "group": "codepilot@3", "when": "editorHasSelection" }
-    ] },
+    "submenus": [{ "id": "codepilot.quick", "label": "CodePilot 智能助手" }],
+    "menus": {
+      "editor/context": [
+        { "submenu": "codepilot.quick", "group": "1_modification@1", "when": "editorHasSelection && resourceScheme == file" }
+      ],
+      "codepilot.quick": [
+        { "command": "codepilot.explain", "group": "actions@1" },
+        { "command": "codepilot.review", "group": "actions@2" },
+        { "command": "codepilot.tests", "group": "actions@3" },
+        { "command": "codepilot.fix", "group": "actions@4" },
+        { "command": "codepilot.docs", "group": "actions@5" },
+        { "command": "codepilot.naming", "group": "actions@6" },
+        { "command": "codepilot.suggest", "group": "actions@7" }
+      ]
+    },
     "configuration": {
       "title": "CodePilot",
       "properties": {
+        "codepilot.backendDirectory": { "type": "string", "default": "", "description": "允许按需启动的本机 CodePilot 工程绝对路径。留空关闭自动启动。仅适用于 127.0.0.1:8765。", "scope": "machine" },
+        "codepilot.streaming": { "type": "boolean", "default": true, "description": "侧栏使用流式生成。若模型接口不支持，可关闭此选项使用普通请求。", "scope": "machine" },
         "codepilot.backendUrl": { "type": "string", "default": "http://127.0.0.1:8765", "description": "Python 后端地址。远程服务请使用 HTTPS。", "scope": "machine" },
         "codepilot.inlineCompletion": { "type": "boolean", "default": false, "description": "自动请求云端行内补全；关闭时仍可通过命令手动请求。", "scope": "window" },
         "codepilot.requestTimeoutSeconds": { "type": "number", "default": 120, "minimum": 5, "maximum": 600, "scope": "machine" }

@@ -1,0 +1,2 @@
+# This optional developer tool is unrelated to inventory.
+pytest==8.3.5

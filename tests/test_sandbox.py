@@ -30,6 +30,16 @@ async def test_output_is_bounded_but_stream_is_drained():
     ('while True: pass','def test_x(): import solution','timeout'),
 ])
 async def test_actual_container(settings,code,tests,status):
-    assert shutil.which('docker'), 'Docker must be installed for integration tests'
-    result = await DockerSandbox(settings).verify(code,tests)
+    sandbox = DockerSandbox(settings)
+    assert shutil.which(sandbox.docker[0]), 'Docker or configured WSL entry point required'
+    result = await sandbox.verify(code,tests)
     assert result.status == status
+
+
+def test_wsl_uses_docker_with_same_container_flags(settings):
+    settings.docker_wsl_distro = ""
+    native = DockerSandbox(settings).command("sandbox")
+    settings.docker_wsl_distro = "Ubuntu"
+    command = DockerSandbox(settings).command("sandbox")
+    assert command[:7] == ["wsl.exe", "-d", "Ubuntu", "-u", "root", "--exec", "/usr/bin/docker"]
+    assert command[7:] == native[1:]
